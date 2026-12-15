@@ -73,12 +73,13 @@ return {
         native_types = { "/", "?" },
         on_reposition = require("tiny-cmdline").adapters.blink,
       }
-      require("vim._core.ui2").enable {
-        msg = {
-          target = "msg",
-          msg = { timeout = 2500 },
-        },
-      }
+      local ui2 = require "vim._core.ui2"
+      if vim.fn.has "nvim-0.13" == 1 then
+        vim.opt.messagesopt:append "timeout:2500"
+        ui2.enable { msg = { targets = "msg" } }
+      else
+        ui2.enable { msg = { target = "msg", msg = { timeout = 2500 } } }
+      end
     end,
   },
 }
