@@ -1,5 +1,17 @@
 -- AI Assistant Plugins
 
+local suggestion_filetypes = {
+  "lua",
+  "javascript",
+  "javascriptreact",
+  "typescript",
+  "typescriptreact",
+  "go",
+  "dart",
+  "kotlin",
+  "java",
+}
+
 return {
   {
     "rcarriga/nvim-notify",
@@ -59,23 +71,42 @@ return {
     end,
   },
 
-  -- Supermaven: fastest free AI completions (<100ms response, unlimited free tier)
+  -- AI ghost text via A6; Blink.cmp handles the regular completion menu.
   {
-    "supermaven-inc/supermaven-nvim",
-    event = "InsertEnter",
+    "milanglacier/minuet-ai.nvim",
+    -- Minuet must catch FileType before it can auto-trigger in the buffer.
+    ft = suggestion_filetypes,
     config = function()
-      local sm = require "supermaven-nvim"
+      if not vim.env.A6API_KEY or vim.env.A6API_KEY == "" then
+        return
+      end
 
-      sm.setup {
-        keymaps = {
-          accept_suggestion = "<A-f>",
-          clear_suggestion = "<A-c>",
-          accept_word = "<A-w>",
+      local endpoint = (vim.env.A6API_URL or "https://a6api.cc/v1"):gsub("/+$", "")
+      if not endpoint:match "/chat/completions$" then
+        endpoint = endpoint:gsub("/v1$", "") .. "/v1/chat/completions"
+      end
+
+      require("minuet").setup {
+        provider = "openai_compatible",
+        n_completions = 1,
+        debounce = 350,
+        virtualtext = {
+          auto_trigger_ft = suggestion_filetypes,
+          keymap = {
+            accept = "<A-f>",
+            accept_word = "<A-w>",
+            dismiss = "<A-c>",
+          },
         },
-        -- ponytail: skip noisy logs in production
-        log_level = "off",
-        -- integrate with cmp: disable inline if cmp is visible
-        disable_inline_completion = false,
+        provider_options = {
+          openai_compatible = {
+            name = "A6",
+            api_key = "A6API_KEY",
+            end_point = endpoint,
+            model = "gemini-3.5-flash-lite",
+            optional = { max_tokens = 96 },
+          },
+        },
       }
     end,
   },

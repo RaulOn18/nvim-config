@@ -1,4 +1,4 @@
--- Animated statusline HUD: pi.nvim loader + LSP progress
+-- Animated statusline HUD: pi.nvim loader, LSP progress, and Minuet requests
 -- - pi: pixel-chase animation + status-aware nerd-font icon + label
 -- - lsp: braille spinner + client/title/percentage
 -- One shared uv timer, only ticking while something is actually animating.
@@ -24,8 +24,9 @@ local INTERVAL_MS = 90
 
 -- === State ===================================================
 local pi_idx = 1
-local lsp_idx = 1
+local spinner_idx = 1
 local lsp_progress = nil -- display string, nil when idle
+local minuet_pending = 0
 local timer = nil
 
 local function ensure_hl()
@@ -49,7 +50,7 @@ end
 
 local function something_active()
   local ok, pi = pcall(require, "pi")
-  return (ok and pi.is_running()) or lsp_progress ~= nil
+  return (ok and pi.is_running()) or lsp_progress ~= nil or minuet_pending > 0
 end
 
 local function start_timer()
@@ -70,8 +71,8 @@ local function start_timer()
       if ok and pi.is_running() then
         pi_idx = (pi_idx % #pi_frames) + 1
       end
-      if lsp_progress then
-        lsp_idx = (lsp_idx % #lsp_frames) + 1
+      if lsp_progress or minuet_pending > 0 then
+        spinner_idx = (spinner_idx % #lsp_frames) + 1
       end
       vim.cmd "redrawstatus"
     end)
@@ -139,7 +140,31 @@ M.lsp = function()
   ensure_hl()
   start_timer()
 
-  return "%#HudLsp#" .. lsp_frames[lsp_idx] .. " " .. lsp_progress
+  return "%#HudLsp#" .. lsp_frames[spinner_idx] .. " " .. lsp_progress
+end
+
+vim.api.nvim_create_autocmd("User", {
+  group = augroup,
+  pattern = { "MinuetRequestStartedPre", "MinuetRequestFinished" },
+  callback = function(args)
+    if args.match == "MinuetRequestStartedPre" then
+      minuet_pending = minuet_pending + 1
+    else
+      minuet_pending = math.max(0, minuet_pending - 1)
+    end
+    vim.cmd "redrawstatus"
+  end,
+})
+
+M.minuet = function()
+  if minuet_pending == 0 then
+    return ""
+  end
+
+  ensure_hl()
+  start_timer()
+
+  return "%#HudLsp# " .. lsp_frames[spinner_idx] .. " AI fetch "
 end
 
 M.stop = stop_timer

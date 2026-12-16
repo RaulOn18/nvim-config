@@ -48,6 +48,7 @@ M.ui = {
       "git",
       "%=",
       "pi_status",
+      "minuet_loading",
       "lsp_loading",
       "%=",
       "diagnostics",
@@ -62,6 +63,9 @@ M.ui = {
       macro_recording = macro_recording,
       pi_status = function()
         return require("utils.status_hud").pi()
+      end,
+      minuet_loading = function()
+        return require("utils.status_hud").minuet()
       end,
       lsp_loading = function()
         return require("utils.status_hud").lsp()
