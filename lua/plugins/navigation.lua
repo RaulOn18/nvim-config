@@ -5,7 +5,7 @@ return {
   {
     "nvim-tree/nvim-tree.lua",
     keys = {
-      { "<C-n>",     "<cmd>NvimTreeToggle<cr>", desc = "Toggle File Explorer" },
+      { "<C-n>", "<cmd>NvimTreeToggle<cr>", desc = "Toggle File Explorer" },
       { "<leader>e", "<cmd>NvimTreeToggle<cr>", desc = "Toggle File Explorer" },
       { "<leader>E", "<cmd>NvimTreeFindFile<cr>", desc = "Find File in Tree" },
     },
@@ -19,11 +19,13 @@ return {
         end
         vim.keymap.set("n", "gy", api.fs.copy.absolute_path, opts "Copy Absolute Path")
       end,
-      update_focused_file = { enable = true, update_root = false },
+      update_focused_file = { enable = false, update_root = false },
+      git = { enable = false },
       filters = { dotfiles = false, custom = {} },
       -- ponytail: external tools (pi agents, bun, tsc) hammer FS events in this stack.
       -- Auto-disable-on-threshold spams errors + lags the tree; press 'r' to refresh manually.
       filesystem_watchers = { enable = false },
+      experimental = { git_async_load = true },
       view = { width = 30, side = "left", preserve_window_proportions = false },
       renderer = {
         indent_width = 1,
@@ -53,7 +55,9 @@ return {
       -- default action otherwise (code actions, git pickers, etc. have non-file entries).
       local function open_selected(prompt_bufnr)
         local entry = action_state.get_selected_entry()
-        if not entry then return end
+        if not entry then
+          return
+        end
         local path = entry.path or entry.value
         if type(path) ~= "string" then
           actions.select_default(prompt_bufnr)
@@ -62,14 +66,23 @@ return {
         actions.close(prompt_bufnr)
         vim.cmd("edit " .. vim.fn.fnameescape((path:gsub("\\", "/"))))
         local row, col = entry.row or entry.lnum, entry.col
-        if row then vim.api.nvim_win_set_cursor(0, { row, col or 1 }) end
+        if row then
+          vim.api.nvim_win_set_cursor(0, { row, col or 1 })
+        end
       end
 
       require("telescope").setup {
         defaults = {
           path_display = { "truncate" },
           file_ignore_patterns = {
-            "node_modules", "%.git", "%.next", "dist", "build", "target", "%.lock", "graphify%-out[\\/]cache",
+            "node_modules",
+            "%.git",
+            "%.next",
+            "dist",
+            "build",
+            "target",
+            "%.lock",
+            "graphify%-out[\\/]cache",
           },
           mappings = {
             i = { ["<CR>"] = open_selected },
@@ -102,9 +115,30 @@ return {
     event = "VeryLazy",
     vscode = true,
     keys = {
-      { "gs", mode = { "n", "x", "o" }, function() require("flash").jump() end,     desc = "Flash" },
-      { "S",  mode = { "n", "o", "x" }, function() require("flash").treesitter() end, desc = "Flash Treesitter" },
-      { "r",  mode = "o",              function() require("flash").remote() end,    desc = "Remote Flash" },
+      {
+        "gs",
+        mode = { "n", "x", "o" },
+        function()
+          require("flash").jump()
+        end,
+        desc = "Flash",
+      },
+      {
+        "S",
+        mode = { "n", "o", "x" },
+        function()
+          require("flash").treesitter()
+        end,
+        desc = "Flash Treesitter",
+      },
+      {
+        "r",
+        mode = "o",
+        function()
+          require("flash").remote()
+        end,
+        desc = "Remote Flash",
+      },
     },
   },
 
@@ -147,18 +181,32 @@ return {
     "MagicDuck/grug-far.nvim",
     cmd = "GrugFar",
     keys = {
-      { "<leader>sr", function() require("grug-far").open { transient = true } end, mode = { "n", "v" }, desc = "Search and Replace" },
-      { "<leader>sw", function() require("grug-far").open { transient = true, prefills = { search = vim.fn.expand "<cword>" } } end, mode = "n", desc = "Replace Word Under Cursor" },
+      {
+        "<leader>sr",
+        function()
+          require("grug-far").open { transient = true }
+        end,
+        mode = { "n", "v" },
+        desc = "Search and Replace",
+      },
+      {
+        "<leader>sw",
+        function()
+          require("grug-far").open { transient = true, prefills = { search = vim.fn.expand "<cword>" } }
+        end,
+        mode = "n",
+        desc = "Replace Word Under Cursor",
+      },
     },
     opts = {
       engine = "ripgrep",
       transient = true,
       startInInsertMode = true,
       keymaps = {
-        replace        = { n = "<localleader>r" },
-        qflist         = { n = "<localleader>q" },
-        syncLocations  = { n = "<localleader>s" },
-        close          = { n = "<localleader>c" },
+        replace = { n = "<localleader>r" },
+        qflist = { n = "<localleader>q" },
+        syncLocations = { n = "<localleader>s" },
+        close = { n = "<localleader>c" },
       },
     },
   },
