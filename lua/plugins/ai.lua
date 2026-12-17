@@ -74,7 +74,6 @@ return {
   -- AI ghost text via A6; Blink.cmp handles the regular completion menu.
   {
     "milanglacier/minuet-ai.nvim",
-    -- Minuet must catch FileType before it can auto-trigger in the buffer.
     ft = suggestion_filetypes,
     config = function()
       if not vim.env.A6API_KEY or vim.env.A6API_KEY == "" then
@@ -89,10 +88,10 @@ return {
       require("minuet").setup {
         provider = "openai_compatible",
         n_completions = 1,
-        debounce = 350,
         virtualtext = {
-          auto_trigger_ft = suggestion_filetypes,
+          auto_trigger_ft = {},
           keymap = {
+            next = "<A-]>",
             accept = "<A-f>",
             accept_word = "<A-w>",
             dismiss = "<A-c>",
