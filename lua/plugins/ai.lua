@@ -75,6 +75,10 @@ return {
   {
     "milanglacier/minuet-ai.nvim",
     ft = suggestion_filetypes,
+    cmd = "Minuet",
+    keys = {
+      { "<leader>at", "<cmd>Minuet virtualtext toggle<cr>", desc = "Toggle AI ghost text" },
+    },
     config = function()
       if not vim.env.A6API_KEY or vim.env.A6API_KEY == "" then
         return

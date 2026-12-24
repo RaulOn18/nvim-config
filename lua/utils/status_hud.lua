@@ -50,7 +50,7 @@ end
 
 local function something_active()
   local ok, pi = pcall(require, "pi")
-  return (ok and pi.is_running()) or lsp_progress ~= nil or minuet_pending > 0
+  return ok and pi.is_running()
 end
 
 local function start_timer()
@@ -71,9 +71,7 @@ local function start_timer()
       if ok and pi.is_running() then
         pi_idx = (pi_idx % #pi_frames) + 1
       end
-      if lsp_progress or minuet_pending > 0 then
-        spinner_idx = (spinner_idx % #lsp_frames) + 1
-      end
+      -- Keep redraw animation reserved for the Pi stream; LSP/Minuet stay event-driven.
       vim.cmd "redrawstatus"
     end)
   )
@@ -138,7 +136,6 @@ M.lsp = function()
   end
 
   ensure_hl()
-  start_timer()
 
   return "%#HudLsp#" .. lsp_frames[spinner_idx] .. " " .. lsp_progress
 end
@@ -162,7 +159,6 @@ M.minuet = function()
   end
 
   ensure_hl()
-  start_timer()
 
   return "%#HudLsp# " .. lsp_frames[spinner_idx] .. " AI fetch "
 end

@@ -80,7 +80,10 @@ end
 -- Shell: bash on Unix, pwsh on Windows
 o.shell = vim.fn.has "unix" == 1 and "/bin/fish" or "pwsh"
 
--- ponytail: keep undo and swap modest to avoid hidden memory hogs
-opt.undofile = false
+-- Keep undo history across sessions without retaining swap files.
+opt.undofile = true
+local undodir = vim.fn.stdpath "state" .. "/undo"
+opt.undodir = undodir
+vim.fn.mkdir(undodir, "p")
 opt.undolevels = 500
 opt.swapfile = false

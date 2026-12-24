@@ -29,15 +29,21 @@ local function eslint_root(bufnr, on_dir)
   local eslint = vim.fs.joinpath(root, "node_modules", ".bin", "eslint")
   if vim.fn.executable(eslint) ~= 1 then return end
 
-  if eslint_ok_cache[root] == nil then
-    local result = vim.system({ eslint, "--print-config", vim.api.nvim_buf_get_name(bufnr) }, {
-      cwd = root,
-      text = true,
-    }):wait(3000)
-    eslint_ok_cache[root] = result.code == 0
+  if eslint_ok_cache[root] == true then
+    on_dir(root)
+    return
   end
+  if eslint_ok_cache[root] == false then return end
 
-  if eslint_ok_cache[root] then on_dir(root) end
+  -- Keep opening a buffer responsive; resolve ESLint in the background once per root.
+  eslint_ok_cache[root] = "pending"
+  vim.system({ eslint, "--print-config", vim.api.nvim_buf_get_name(bufnr) }, {
+    cwd = root,
+    text = true,
+  }, function(result)
+    eslint_ok_cache[root] = result.code == 0
+    if result.code == 0 then on_dir(root) end
+  end)
 end
 
 -- Global defaults applied to every LSP
@@ -89,7 +95,7 @@ vim.lsp.config.eslint = {
 vim.lsp.config.tailwindcss = {
   cmd = { "tailwindcss-language-server", "--stdio" },
   filetypes = { "html", "css", "scss", "javascript", "javascriptreact", "typescript", "typescriptreact" },
-  root_markers = { "tailwind.config.*", "postcss.config.*", "package.json", "tailwind.config.lua" },
+  root_markers = { "tailwind.config.*", "postcss.config.*", "tailwind.config.lua" },
   settings = {
     tailwindCSS = {
       includeLanguages = { typescript = "javascript", typescriptreact = "javascript" },
